@@ -458,6 +458,7 @@
       <li><a href="#whatsapp">WhatsApp</a></li>
       <li><a href="#tech">Stack</a></li>
       <li><a href="#resultats">Résultats</a></li>
+      <li><a href="#stage-chusj">Stage CHUSJ</a></li>
       <li><a href="#autres-projets">Autres Projets</a></li>
       <li><a href="pipeline.html">🗺️ Pipeline</a></li>
       <li><a href="pipeline-rebalancing.html">⚖️ Rebalancing</a></li>
@@ -1059,6 +1060,122 @@ Status 237679422201
   </div>
 </section>
 </div>
+
+<!-- STAGE CHUSJ -->
+<section id="stage-chusj">
+  <div class="container">
+    <div class="section-head reveal">
+      <h2>Stage — CHU Sainte-Justine</h2>
+      <p>Tableau de bord Power BI de suivi du support TI</p>
+    </div>
+
+    <div class="g4 reveal" style="margin-bottom:3rem">
+      <div class="result-card"><div class="result-val">114</div><div class="result-lbl">Indicateurs au catalogue<br/>(5 secteurs)</div></div>
+      <div class="result-card"><div class="result-val">~285 000</div><div class="result-lbl">Lignes de la table de base<br/>(incidents + demandes)</div></div>
+      <div class="result-card"><div class="result-val">231</div><div class="result-lbl">Tables explorées<br/>en SQL direct</div></div>
+      <div class="result-card"><div class="result-val">&lt; 30 s</div><div class="result-lbl">Temps de chargement</div></div>
+    </div>
+
+    <div class="g2 reveal" style="margin-bottom:3rem">
+      <div class="card">
+        <h3>🏗️ Modèle de données</h3>
+        <ul>
+          <li>Schéma en étoile (Kimball) avec une seule table de faits <code>Fait_Incidents</code></li>
+          <li>Dimensions partagées : Date, Catégorie, État, Priorité, Utilisateur, Technicien</li>
+          <li>Relation inactive vers la date de résolution (<code>USERELATIONSHIP</code>)</li>
+          <li>Pages : une par secteur, une « Vue d'ensemble », une « Centre d'appels »</li>
+        </ul>
+        <div style="margin-top:1rem">
+          <span class="tag tag-purple">Kimball</span><span class="tag tag-purple">Star schema</span><span class="tag tag-blue">DAX</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🔌 Sources connectées</h3>
+        <ul>
+          <li>Plateforme ITSM : connexion SQL directe (incidents, demandes, temps, satisfaction, CMDB)</li>
+          <li>Téléphonie Cisco UCCX / Finesse : connexion ODBC, table de ~4,65 M lignes</li>
+          <li>Suivi de projets GBM : fichier SharePoint</li>
+        </ul>
+        <div style="margin-top:1rem">
+          <span class="tag tag-green">SQL Server</span><span class="tag tag-green">ODBC</span><span class="tag tag-blue">Power Query</span>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="font-family:'Space Grotesk',sans-serif;font-size:1.3rem;color:var(--gold);margin-bottom:1.5rem;">
+      ⚙️ Conception technique
+    </h3>
+    <div class="g2 reveal" style="margin-bottom:3rem">
+      <div class="card">
+        <h3>1. Extraction et transformation (Power Query)</h3>
+        <ul>
+          <li>Table de base commune issue de la table <code>Incident</code> de la plateforme (incidents et demandes de service), depuis janvier 2023</li>
+          <li>Requêtes dérivées par secteur, filtrées par le champ « Groupe »</li>
+          <li>Dimensions construites par suppression des doublons sur la clé, puis fusion explicite vers la table de faits</li>
+          <li>Colonnes de dates formatées strictement pour obtenir une relation 1 à plusieurs avec <code>Dim_Date</code></li>
+          <li>Types forcés avant toute mesure (colonnes à types mixtes), valeurs d'état vérifiées avec leurs accents</li>
+          <li>Durées (heures, minutes) extraites en colonnes numériques</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>2. Modélisation</h3>
+        <ul>
+          <li>Une seule table de faits : le type Incident / Demande est une dimension dégénérée</li>
+          <li>Relation active sur la date d'ouverture, relation inactive sur la date de résolution activée par <code>USERELATIONSHIP</code></li>
+          <li>Filtrage des tables vers la table de faits (1 à plusieurs, sens unique)</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>3. Mesures DAX</h3>
+        <ul>
+          <li><strong>Backlog</strong> : tickets dont l'état n'est ni résolu ni fermé</li>
+          <li><strong>SLA respecté (%)</strong> : tickets résolus dans la cible de leur priorité (4 h, 8 h, 24 h, 72 h) ÷ tickets résolus</li>
+          <li><strong>FCR (%)</strong> : <code>DIVIDE</code> des tickets « Oui » sur les tickets « Oui » + « Non »</li>
+          <li><strong>MTTR (h)</strong> : moyenne de (date de résolution − date d'ouverture) × 24, sur colonnes date/heure</li>
+          <li><strong>Satisfaction</strong> : moyenne des notes, mesures neutres pour les visuels pilotés par segment</li>
+          <li>Backlogs à seuil (SR &gt; 30 j, incidents &gt; 7 j) calculés par rapport à la date du jour</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>4. Validation et interface</h3>
+        <ul>
+          <li>Chaque mesure validée contre un échantillon de contrôle réel (export + calcul indépendant en Python)</li>
+          <li>Interface en lecture en « Z », couleurs sémantiques (gris contexte, bleu structure, vert objectif atteint, orange / rouge alerte)</li>
+          <li>Filtres globaux par mois et par site, filtrage croisé entre les visuels, mise en forme conditionnelle sur les seuils</li>
+          <li>Affichage plein écran sur un poste dédié, actualisation manuelle ou republication</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 style="font-family:'Space Grotesk',sans-serif;font-size:1.3rem;color:var(--gold);margin-bottom:1.5rem;">
+      📊 Indicateurs réalisés
+    </h3>
+    <div class="g3 reveal" style="margin-bottom:3rem">
+      <div class="card"><h3>CSDT</h3><p>Plus de 24 indicateurs sur données réelles, satisfaction, téléphonie (10 indicateurs sur 13).</p></div>
+      <div class="card"><h3>GBM</h3><p>6 indicateurs sur 12.</p></div>
+      <div class="card"><h3>INFRA</h3><p>Indicateurs de backlog des demandes et incidents.</p></div>
+      <div class="card"><h3>Cybersécurité</h3><p>3 indicateurs sur les incidents de sécurité réels (alertes automatiques filtrées).</p></div>
+      <div class="card"><h3>Cellule administrative</h3><p>Demandes traitées.</p></div>
+      <div class="card"><h3>Vue d'ensemble</h3><p>Page de synthèse multi-secteurs.</p></div>
+    </div>
+
+    <h3 style="font-family:'Space Grotesk',sans-serif;font-size:1.3rem;color:var(--gold);margin-bottom:1.5rem;">
+      🐞 Bugs DAX / Power Query corrigés
+    </h3>
+    <div class="g3 reveal">
+      <div class="card"><h3>Lignes dupliquées</h3><p>Fusion sur clé non unique : doublons supprimés avant la fusion, mesure de contrôle <code>COUNTROWS</code>.</p></div>
+      <div class="card"><h3>Taux FCR</h3><p><code>ISBLANK</code> ne détecte pas une chaîne vide : 35 % corrigé à ~67 % avec <code>IN {"Oui","Non"}</code>.</p></div>
+      <div class="card"><h3>SLA</h3><p><code>DATEDIFF</code> sur une date sans heure : 54 % corrigé à 43 %.</p></div>
+      <div class="card"><h3>Filtre codé en dur</h3><p>Mesure neutre <code>Volume Tickets</code> pour les visuels pilotés par segment.</p></div>
+      <div class="card"><h3>Mesure inversée</h3><p>Ratio de réponse : 17,6 % corrigé à 82 %.</p></div>
+      <div class="card"><h3>Performance</h3><p>Chargement sous 30 s grâce à des fusions explicites.</p></div>
+    </div>
+  </div>
+</section>
 
 <!-- AUTRES PROJETS -->
 <section id="autres-projets">
